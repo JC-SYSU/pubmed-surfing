@@ -22,7 +22,7 @@ import (
 //
 // A retmax of 150 is one GET (150 ≤ 200); retmax 1000 is two 500-POSTs.
 // Neither number constrains the other.
-const UserAgent = "PubMedSurfing/1.1.0 (local MCP tool; NCBI E-utilities)"
+const UserAgent = "PubMedSurfing/" + Version + " (local MCP tool; NCBI E-utilities)"
 const DefaultTimeout = 20 * time.Second
 const EutilsTimeout = 8 * time.Second
 

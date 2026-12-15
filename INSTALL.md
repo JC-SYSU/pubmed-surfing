@@ -146,4 +146,10 @@ No other files are touched; projects and data do not live in this runtime.
 | `verify` can't resolve `current` | nothing activated yet — run `install` (which activates) or `activate <release-id>` |
 | client shows the server but tool calls time out | NCBI unreachable or rate-limited — the search returns PMID-only partials on esummary timeout; retry later, or raise `tool_timeout_sec` |
 | client shows the server as failed to start | `{{ENTRY}}` stale — the active release changed after configuration; point the client at the current `<home>/current/...` path again |
-| search returns fewer results than expected | that's the size cap, not a bug: `retmax` default 10 / cap 100, `truncated: true` marks a cut; `confirm_full: true` raises it to 10,000 |
+| search returns fewer results than expected | Check errors, total matches and received rows. Above 100, get user confirmation and set both `retmax` and `confirm_full: true` for up to 10,000 records. |
+
+## Optional Skill
+
+Install only when requested. Once the MCP tools are available, follow the
+[Skill installation and verification steps](USAGE.md#optional-skill).
+Updating the server leaves installed Skill copies unchanged.

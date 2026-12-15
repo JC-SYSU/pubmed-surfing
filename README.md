@@ -2,7 +2,7 @@
 
 # PubMed Surfing
 
-Biomedical literature work runs on PubMed — search, abstracts, citations, journal screening all live there. PubMed Surfing is a local MCP stdio server that puts that behind eleven well-defined tool calls: structured search, batch abstracts, ID conversion, citation formatting, related-article discovery, journal profiles. It speaks to Codex, Claude Code, and OpenCode over stdin/stdout, needs no account and no API key, and never leaves the machine.
+Biomedical literature work runs on PubMed — search, abstracts, citations, journal screening all live there. PubMed Surfing is a local MCP stdio server that puts that behind eleven well-defined tool calls: structured search, batch abstracts, ID conversion, citation formatting, related-article discovery, journal profiles. It speaks to Codex, Claude Code, and OpenCode over stdin/stdout, needs no account and no API key, and sends queries and article identifiers to NCBI for live lookups.
 
 ## What it does
 
@@ -12,9 +12,13 @@ One MCP server, eleven tools, three jobs:
 2. **Read them.** `pubmed_fetch_abstract` and `pubmed_fetch_abstracts_batch` fetch full abstracts and metadata, with section-aware truncation that keeps background/objective and conclusions when PubMed labels sections. When `esummary` times out, search degrades to PMID-only results so the client can still fetch abstracts by ID instead of failing the whole query.
 3. **Build output.** `pubmed_convert_ids` switches among DOI / PMID / PMCID via the NCBI PMC ID Converter. `pubmed_format_citations` renders APA, MLA, BibTeX, or RIS from PMIDs or from live results. `pubmed_verify_article_type`, `pubmed_journal_profile`, and `pubmed_journal_mesh_profile` answer journal questions — has this journal published meta-analyses recently, what does its recent article mix look like, what MeSH terms is it about. `pubmed_clear_cache` resets the in-process request cache.
 
-## Sized for AI context
+## Optional PubMed Surfing Skill
 
-Response sizes are a product decision, not an NCBI accident. By default a search returns at most 10 hits (hard cap 100); raise the cap to PubMed's 10,000 by retrying with `confirm_full: true`. Transport has its own independent layer: up to 200 PMIDs ride one GET request; larger fetches switch to a form-encoded POST in 500-PMID batches, per NCBI's ESummary guidance. One layer bounds what lands in the model's context, the other bounds what one HTTP request carries. Both are capped small on purpose, and `truncated: true` tells you when a result set was cut.
+The MCP server works independently. For guided searches, screening, journal analysis and citation checks in English or Chinese, [install the optional Skill](USAGE.md#optional-skill) in the same client. See [tool examples](USAGE.md#tool-examples) for direct calls.
+
+## Search coverage
+
+Search defaults to 10 records and caps unconfirmed retrieval at 100. Estimate the total first. After user confirmation, set both the desired `retmax` and `confirm_full: true` for up to 10,000 records per search. Even without a `truncated` flag you may have a sample. Reconcile total matches, distinct PMIDs and journal metadata before reporting a complete ranking. ESummary transport batching is independent of these limits.
 
 ## Who it's for
 

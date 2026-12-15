@@ -146,4 +146,14 @@ OpenCode 的 MCP 配置格式在历次版本里变过；按当前 OpenCode 官�
 | `verify` 解析不到 `current` | 还没激活过——跑 `install`（会自动激活）或 `activate <release-id>` |
 | 客户端能看到服务器但工具调用超时 | NCBI 不可达或限流——esummary 超时时检索会返回仅 PMID 的部分结果；稍后重试，或调大 `tool_timeout_sec` |
 | 客户端显示服务器启动失败 | `{{ENTRY}}` 过期——激活的 release 变了；把客户端重新指向当前 `<home>/current/...` 路径 |
-| 检索返回的结果比预期少 | 这是上限设计不是 bug：`retmax` 默认 10 / 上限 100，截断会标 `truncated: true`；`confirm_full: true` 可抬到 10000 |
+| 检索返回的结果比预期少 | 先查错误、命中总数和实际记录数。超过 100 条须经用户确认，再同时传入目标 `retmax` 和 `confirm_full: true`，最多 10,000 条。 |
+
+## 可选安装 Skill
+
+仅在用户选择安装时操作。先确认 MCP 工具可用。使用同版本的源码，或从 [Releases](https://github.com/JC-SYSU/pubmed-surfing/releases) 下载 Skill ZIP 与对应的 SHA-256 文件，核验后解压。将整个 `skills/pubmed-surfing` 文件夹（含 `references/`）复制到目标客户端的个人目录。
+
+- Codex 可用 `~/.codex/skills/`。
+- Claude Code 使用 `~/.claude/skills/`。
+- OpenCode 使用 `~/.config/opencode/skills/`，也可发现 Claude Code 个人目录里的副本。
+
+先检查已有副本，避免覆盖或重复安装。新开会话选中 Skill，提问“命中 250 条，只拿到 10 条，能否做全量期刊排名？”应明确样本局限，并在扩展检索前征得确认。[复制命令和离线验证](USAGE.md#optional-skill)也适用于解压后的目录。升级 MCP 不会自动更新 Skill。

@@ -2,7 +2,7 @@
 
 # PubMed Surfing
 
-生物医学领域的文献活离不开 PubMed——检索、摘要、引文、找期刊都绕着它转。PubMed Surfing 是一个本地 MCP stdio 服务器，把这摊事收拢成十一个定义良好的工具调用：结构化检索、批量摘要、ID 转换、引文格式化、相关文献发现、期刊画像。它通过 stdin/stdout 跟 Codex、Claude Code、OpenCode 对话，不需要账号、不需要 API key，数据也不离开本机。
+生物医学领域的文献活离不开 PubMed——检索、摘要、引文、找期刊都绕着它转。PubMed Surfing 是一个本地 MCP stdio 服务器，把这摊事收拢成十一个定义良好的工具调用：结构化检索、批量摘要、ID 转换、引文格式化、相关文献发现、期刊画像。它通过 stdin/stdout 跟 Codex、Claude Code、OpenCode 对话，不需要账号、不需要 API key。在线检索会将检索式和相关标识符发送到 NCBI。
 
 ## 它做什么
 
@@ -12,9 +12,13 @@
 2. **读论文。** `pubmed_fetch_abstract` 和 `pubmed_fetch_abstracts_batch` 拉取完整摘要与元数据，PubMed 标注了章节时按章节截断，优先保留背景/目的和结论。`esummary` 超时的时候，检索自动降级为只返回 PMID，客户端照样能按 ID 拉摘要，而不是整次查询失败。
 3. **产出。** `pubmed_convert_ids` 通过 NCBI PMC ID Converter 在 DOI / PMID / PMCID 之间互转。`pubmed_format_citations` 从 PMID 或实时结果生成 APA、MLA、BibTeX、RIS 引文。`pubmed_verify_article_type`、`pubmed_journal_profile`、`pubmed_journal_mesh_profile` 回答期刊类问题——这期刊近年发不发 meta 分析、文章结构长什么样、主要挂哪些 MeSH 词。`pubmed_clear_cache` 清空进程内的请求缓存。
 
-## 为 AI 上下文而限流
+## 可选的 PubMed Surfing Skill
 
-返回体大小是产品决策，不是 NCBI 的意外。检索默认最多返回 10 条（硬上限 100）；用 `confirm_full: true` 重试可以把上限抬到 PubMed 的 10000。传输层是另一套独立的上限：一条 GET 最多带 200 个 PMID；更多就按 NCBI 对 ESummary 的建议切成 500 一批的 form-encoded POST。一层限的是进模型上下文的东西，一层限的是单个 HTTP 请求携带的东西。两层都是有意的、往小了限，被截断时 `truncated: true` 会明说。
+MCP 可单独使用。需要中英文检索、摘要筛选、期刊分析和引文核验流程时，可另装 [Skill](skills/pubmed-surfing/SKILL.md)。它依赖同一客户端中的 MCP。查看[安装步骤与验证方法](INSTALL.zh-CN.md#可选安装-skill)或[工具示例](USAGE.md#tool-examples)。
+
+## 检索完整性
+
+默认返回 10 条，未确认时最多 100 条。先估算总量，获得用户确认后，同时指定所需的 `retmax` 和 `confirm_full: true`，单次最多 10,000 条。即使没有 `truncated` 标记，结果也可能只是样本。做全量排名前应核对总量、唯一 PMID 数和期刊字段。ESummary 的传输分批不改变检索条数。
 
 ## 适合谁
 
