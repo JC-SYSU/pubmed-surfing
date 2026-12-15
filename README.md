@@ -4,6 +4,8 @@
 
 Search PubMed, read abstracts, check citations and explore journals in Codex, Claude Code or OpenCode. No NCBI API key is required.
 
+Already installed? Skip to the [upgrade prompt](#upgrade-an-existing-installation).
+
 ## Paste this into your agent
 
 Use the client where you want to search. Your agent needs web access, a local shell and permission to write files. No checkout or version number is needed.
@@ -27,6 +29,28 @@ and a ready-to-paste prompt to finish verification.
 ```
 
 Once connected, try “Find 2025 papers about sleep apnea. Give me the total and the first five PMIDs.” Live requests send search terms or identifiers to NCBI.
+
+## Upgrade an existing installation
+
+Use this prompt to update an older release or add the Skill to an existing server. To keep a server-only setup, append “Upgrade MCP only and skip the Skill.”
+
+```text
+Upgrade the PubMed Surfing MCP server and Skill in this client only. Follow
+https://raw.githubusercontent.com/JC-SYSU/pubmed-surfing/main/INSTALL.md
+
+Check the OS, architecture, installation method, active version and loaded Skill.
+Compare them with the latest official stable release. Update outdated components
+and add the matching Skill if missing. Skip verified up-to-date components.
+Avoid downgrades, duplicate registrations and overwriting local edits.
+Explain the impact and rollback plan, request necessary permissions and back up
+affected files before writing. Preserve unrelated settings. Verify provenance,
+version and SHA-256 before execution. Stop on conflicts or failed checks.
+
+Report versions before and after, what changed and separate results for server
+activation, client loading and live retrieval. If a restart is needed, give me a
+ready-to-paste verification prompt. If the upgrade fails, identify the active
+version and explain how to recover.
+```
 
 ## Install by hand
 
