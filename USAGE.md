@@ -1,17 +1,9 @@
 # Using PubMed Surfing
 
-Search PubMed, read abstracts, format citations and explore journals from
-Codex, Claude Code or OpenCode. The standalone Go MCP server provides
-all 11 tools. Live lookups need network access to NCBI. No API key is
-required. The [optional Skill](#optional-skill) guides your assistant
-through searches, screening and evidence checks.
+For the full server and Skill setup see the [installation guide](INSTALL.md)
+or [中文安装指南](INSTALL.zh-CN.md). The 11 MCP tools also work on their own.
 
 ## First search
-
-If the tools are missing from your client, follow the public repository’s
-[installation guide](INSTALL.md)
-or [中文安装指南](INSTALL.zh-CN.md).
-Once connected, try asking your assistant this question.
 
 > Use PubMed Surfing to find 2025 papers about diabetes mellitus. Tell me
 > the total number of matches, show the first ten titles with PMIDs, and
@@ -27,50 +19,9 @@ tool trace for one citation containing “Offline example” and empty `errors`.
 
 ## Optional Skill
 
-Install [pubmed-surfing](skills/pubmed-surfing/SKILL.md) only if you want
-workflow guidance in English or Chinese. It needs the MCP tools in the
-same client. The server archive and the Skill are separate. Copy the
-entire folder including `references/` from a matching source checkout.
-Alternatively, download the Skill ZIP and its SHA-256 file from the
-[release page](https://github.com/JC-SYSU/pubmed-surfing/releases).
-Verify the checksum, extract the ZIP into a fresh directory and use that
-directory as the repository root for the copy step below.
-
-| Client | User directory tested | Check discovery in a fresh session |
-|---|---|---|
-| [Codex](https://developers.openai.com/codex/skills/) | `~/.codex/skills` | Look for `$pubmed-surfing` in the skill picker |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills` | Look for `/pubmed-surfing` |
-| [OpenCode](https://opencode.ai/docs/skills/) | `~/.config/opencode/skills` | Check `opencode debug skill` for `pubmed-surfing` and its path |
-
-Use one copy per discovery path. OpenCode can also discover Claude Code's
-personal skills. Check for an existing copy before installing. Codex's
-documented personal directory is `~/.agents/skills`. The example uses the
-Codex-specific directory tested with the CLI.
-
-From the repository root in a POSIX shell, choose one `parent` from the table.
-The copy stops if the destination already exists.
-
-```sh
-(
-  set -e
-  parent="$HOME/.codex/skills"
-  dest="$parent/pubmed-surfing"
-  test -f skills/pubmed-surfing/SKILL.md
-  mkdir -p "$parent"
-  mkdir "$dest"
-  cp -R skills/pubmed-surfing/SKILL.md skills/pubmed-surfing/references "$dest/"
-)
-```
-
-Select the Skill and try this offline exercise in a new conversation.
-
-> 不要联网。某次 PubMed 检索命中 250 篇，只收到 10 条记录。
-> 可以据此给出全量期刊发文排名吗？下一步怎么做？
-
-Expect a sample warning and a request for confirmation before retrieving
-250 records. Also try the question without selecting the Skill and inspect
-the tool trace. Discovery alone does not establish automatic invocation,
-MCP connectivity or live NCBI access.
+For a server-only setup, [add the matching Skill](INSTALL.md#configure-the-current-client-only)
+to guide searches and screening. Verify the source, loaded path and
+[client behavior](INSTALL.md#acceptance) before relying on it.
 
 ## Reading search results
 

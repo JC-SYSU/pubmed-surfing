@@ -1,57 +1,52 @@
-[中文版](README.zh-CN.md) | English
+[简体中文](README.zh-CN.md) | English
 
 # PubMed Surfing
 
-Biomedical literature work runs on PubMed — search, abstracts, citations, journal screening all live there. PubMed Surfing is a local MCP stdio server that puts that behind eleven well-defined tool calls: structured search, batch abstracts, ID conversion, citation formatting, related-article discovery, journal profiles. It speaks to Codex, Claude Code, and OpenCode over stdin/stdout, needs no account and no API key, and sends queries and article identifiers to NCBI for live lookups.
+Search PubMed, read abstracts, check citations and explore journals in Codex, Claude Code or OpenCode. No NCBI API key is required.
 
-## What it does
+## Paste this into your agent
 
-One MCP server, eleven tools, three jobs:
+Use the client where you want to search. Your agent needs web access, a local shell and permission to write files. No checkout or version number is needed.
 
-1. **Find papers.** `pubmed_search` takes a raw PubMed query, structured fields (title / MeSH / ISSN / year / article type), or PubMed proximity syntax, and returns compact hits with PMIDs, titles, authors, journal, and year. `pubmed_get_total_count` answers "how many papers match" without the hits. `pubmed_find_related` walks ELink neighbor scores from one PMID to surface related work and likely journals.
-2. **Read them.** `pubmed_fetch_abstract` and `pubmed_fetch_abstracts_batch` fetch full abstracts and metadata, with section-aware truncation that keeps background/objective and conclusions when PubMed labels sections. When `esummary` times out, search degrades to PMID-only results so the client can still fetch abstracts by ID instead of failing the whole query.
-3. **Build output.** `pubmed_convert_ids` switches among DOI / PMID / PMCID via the NCBI PMC ID Converter. `pubmed_format_citations` renders APA, MLA, BibTeX, or RIS from PMIDs or from live results. `pubmed_verify_article_type`, `pubmed_journal_profile`, and `pubmed_journal_mesh_profile` answer journal questions — has this journal published meta-analyses recently, what does its recent article mix look like, what MeSH terms is it about. `pubmed_clear_cache` resets the in-process request cache.
+```text
+Install and enable both the PubMed Surfing MCP server and Skill in this client only.
+Read https://raw.githubusercontent.com/JC-SYSU/pubmed-surfing/main/INSTALL.md and
+select matching components from the same repository’s latest stable release. Detect
+the OS, architecture, client and existing setup. Explain changes and recovery before
+writing. Request permissions as needed. Verify provenance, version and SHA-256
+before execution. Use the bundled controller for prebuilt packages. Add missing
+components or upgrade, reuse registrations and preserve unrelated settings. Keep
+this scope even if the guide differs. Stop on uncertain origin or failed checks and
+explain recovery.
 
-## Optional PubMed Surfing Skill
-
-The MCP server works independently. For guided searches, screening, journal analysis and citation checks in English or Chinese, [install the optional Skill](USAGE.md#optional-skill) in the same client. See [tool examples](USAGE.md#tool-examples) for direct calls.
-
-## Search coverage
-
-Search defaults to 10 records and caps unconfirmed retrieval at 100. Estimate the total first. After user confirmation, set both the desired `retmax` and `confirm_full: true` for up to 10,000 records per search. Even without a `truncated` flag you may have a sample. Reconcile total matches, distinct PMIDs and journal metadata before reporting a complete ranking. ESummary transport batching is independent of these limits.
-
-## Who it's for
-
-Anyone whose client does biomedical literature work — reviews, reference formatting, journal screening, checking what is known about a specific topic. The tools run only when the client calls them: nothing watches your session, nothing triggers on keywords, no background polling. Runs anywhere Go runs: macOS, Linux, Windows. Nothing to host, nothing to maintain, no database.
-
-## How to use
-
-**Install** — copy the block below (copy button on the right) and paste it into your agent (Codex, Claude Code, OpenCode, or any coding agent). The agent reads the install guide and does the work:
-
-```
-You are installing the PubMed Surfing MCP server. The source repository is https://github.com/JC-SYSU/pubmed-surfing . Do the following:
-
-1. Clone that repository to a sensible location and cd into it. If you cannot clone, read the installation spec directly instead: https://raw.githubusercontent.com/JC-SYSU/pubmed-surfing/main/INSTALL.md
-2. Read INSTALL.md in full (the Chinese version is INSTALL.zh-CN.md if preferred) and execute it step by step: probe the machine and pick the install profile (section 0.5), build and verify the source (section 1), release and install (sections 2–3), register the MCP client(s) present on this machine (section 4).
-3. Before any step that writes outside this repository (client MCP configuration, PATH, the runtime home) show me what you are about to do and wait for my confirmation.
-4. When everything is done, run the acceptance checklist (section 5) and report each item's result to me. Anything that fails: fix it per the troubleshooting table (section 7) before reporting back.
+In this client check all 11 tools and format a synthetic citation offline.
+Explicitly invoke the pubmed-surfing Skill to look up PMID 40971077, verify its
+title and give the link. Report activation, client loading and live retrieval
+separately with evidence. If a restart is necessary, give me the one action to take
+and a ready-to-paste prompt to finish verification.
 ```
 
-Prefer the official release flow: `pubmed-surfingctl release` builds checksummed archives, `install` verifies them (sidecar checksum, path-traversal rejection, platform match, payload hashes) and only switches the active runtime after an MCP smoke test. Details in INSTALL.md.
+Once connected, try “Find 2025 papers about sleep apnea. Give me the total and the first five PMIDs.” Live requests send search terms or identifiers to NCBI.
 
-If you'd rather install by hand, follow `INSTALL.md` directly.
+## Install by hand
 
-**Day-to-day**: nothing to run, nothing to check. The server is just an MCP command.
+1. Open the [latest stable release](https://github.com/JC-SYSU/pubmed-surfing/releases/latest) and follow the [installation guide](INSTALL.md) to select and verify the files. Apple silicon and Windows x64 have prebuilt packages. Other supported targets use source.
+2. Activate the server with the bundled controller on prebuilt platforms. Register the installed command once in your client and copy the matching Skill with its references into your personal skills directory.
+3. [Check the client](INSTALL.md#acceptance). If it still has the old configuration, reopen it and paste this into a new session.
 
-## Quick verification
-
-```bash
-claude mcp list    # pubmed-surfing present (Claude Code)
-codex mcp list     # pubmed-surfing present (Codex)
+```text
+Resume PubMed Surfing checks in this client without reinstalling or changing
+settings. Check all 11 tools and format a synthetic citation offline. Explicitly
+invoke the pubmed-surfing Skill, look up PMID 40971077 and give the title, link and
+tool evidence. Distinguish installation, loading and live retrieval. List anything
+unverified.
 ```
 
-An end-to-end offline check (build → release → install → verify) is in INSTALL.md, "Acceptance checklist".
+## What gets installed
 
-## License
+- The standalone **MCP server** exposes [11 tools](USAGE.md#tool-examples) for search, related papers, abstracts, identifiers, citations, journal analysis and cache management.
+- The **[Skill](skills/pubmed-surfing/SKILL.md)** guides the agent through multi-step tasks and coverage checks. It needs the server in the same client. Ask for “MCP only” if you want just the tools.
 
-MIT. Behavioral details — request bounds, cache, partial results, platform coverage — are in INSTALL.md.
+Search defaults to ten records. Before ranking journals, reconcile total matches, distinct PMIDs and journal names. Above 100 records, get user confirmation and supply both `retmax` and `confirm_full: true` for up to 10,000 per search. A missing `truncated` flag does not prove completeness.
+
+[Upgrades and recovery](INSTALL.md#recovery) · [MIT license](LICENSE)

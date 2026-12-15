@@ -1,57 +1,52 @@
-[English](README.md) | 中文版
+[English](README.md) | 简体中文
 
 # PubMed Surfing
 
-生物医学领域的文献活离不开 PubMed——检索、摘要、引文、找期刊都绕着它转。PubMed Surfing 是一个本地 MCP stdio 服务器，把这摊事收拢成十一个定义良好的工具调用：结构化检索、批量摘要、ID 转换、引文格式化、相关文献发现、期刊画像。它通过 stdin/stdout 跟 Codex、Claude Code、OpenCode 对话，不需要账号、不需要 API key。在线检索会将检索式和相关标识符发送到 NCBI。
+在 Codex、Claude Code 或 OpenCode 里找论文、读摘要、核验引文和分析期刊。无需 NCBI API 密钥。
 
-## 它做什么
+## 复制给你的 Agent
 
-一个 MCP 服务器，十一个工具，三件事：
+在要使用的客户端中粘贴整段。Agent 需要能联网、运行本机命令并获得写入许可。无需先下载仓库或填写版本号。
 
-1. **找论文。** `pubmed_search` 支持原始 PubMed 查询、结构化字段（标题 / MeSH / ISSN / 年份 / 文章类型）、以及 PubMed 邻近语法，返回紧凑的命中列表（PMID、标题、作者、期刊、年份）。`pubmed_get_total_count` 只回答"有多少篇匹配"而不拉列表。`pubmed_find_related` 顺着 ELink 的 neighbor_score 从一篇 PMID 出发找相关工作。
-2. **读论文。** `pubmed_fetch_abstract` 和 `pubmed_fetch_abstracts_batch` 拉取完整摘要与元数据，PubMed 标注了章节时按章节截断，优先保留背景/目的和结论。`esummary` 超时的时候，检索自动降级为只返回 PMID，客户端照样能按 ID 拉摘要，而不是整次查询失败。
-3. **产出。** `pubmed_convert_ids` 通过 NCBI PMC ID Converter 在 DOI / PMID / PMCID 之间互转。`pubmed_format_citations` 从 PMID 或实时结果生成 APA、MLA、BibTeX、RIS 引文。`pubmed_verify_article_type`、`pubmed_journal_profile`、`pubmed_journal_mesh_profile` 回答期刊类问题——这期刊近年发不发 meta 分析、文章结构长什么样、主要挂哪些 MeSH 词。`pubmed_clear_cache` 清空进程内的请求缓存。
+```text
+请只在当前客户端为我安装并启用 PubMed Surfing，默认装齐 MCP 和 Skill。
+读取官方指南
+https://raw.githubusercontent.com/JC-SYSU/pubmed-surfing/main/INSTALL.zh-CN.md
+从同仓最新稳定 Release 自动选取同版组件。
+检测系统、架构、客户端及已有安装。
+先说明改动和恢复办法，按需请求授权。
+核验来源、版本和 SHA-256 后再运行。
+预编译包用包内安装器。
+只补缺或升级，复用注册，保留其他配置。
+若指南与上述范围冲突，以上述范围为准。
+来源不明或校验失败时停止并说明恢复步骤。
 
-## 可选的 PubMed Surfing Skill
-
-MCP 可单独使用。需要中英文检索、摘要筛选、期刊分析和引文核验流程时，可另装 [Skill](skills/pubmed-surfing/SKILL.md)。它依赖同一客户端中的 MCP。查看[安装步骤与验证方法](INSTALL.zh-CN.md#可选安装-skill)或[工具示例](USAGE.md#tool-examples)。
-
-## 检索完整性
-
-默认返回 10 条，未确认时最多 100 条。先估算总量，获得用户确认后，同时指定所需的 `retmax` 和 `confirm_full: true`，单次最多 10,000 条。即使没有 `truncated` 标记，结果也可能只是样本。做全量排名前应核对总量、唯一 PMID 数和期刊字段。ESummary 的传输分批不改变检索条数。
-
-## 适合谁
-
-需要客户端正经做生物医学文献工作的人——文献综述、引文整理、期刊筛选、就某个具体话题查证现状。工具只在客户端调用时执行：不监听会话、不按关键词自动触发、没有后台轮询。凡是 Go 能跑的机器都能跑：macOS、Linux、Windows。没有要托管的服务，没有数据库。
-
-## 怎么用
-
-**安装**——复制下面这段（右侧有复制按钮）直接粘贴给你的 agent（Codex、Claude Code、OpenCode 或任意编程 agent），它会读安装指南并动手：
-
-```
-你正在安装 PubMed Surfing MCP 服务器。源码仓库在 https://github.com/JC-SYSU/pubmed-surfing 。请按以下要求执行：
-
-1. 把该仓库克隆到合适位置并 cd 进入。如果无法克隆，直接阅读安装规范：https://raw.githubusercontent.com/JC-SYSU/pubmed-surfing/main/INSTALL.md
-2. 完整阅读 INSTALL.md（想看中文版就读 INSTALL.zh-CN.md），并逐节执行：探测本机并确定安装形态（0.5 节）、构建并验证源码（第 1 节）、发布与安装（第 2–3 节）、注册本机已有的 MCP 客户端（第 4 节）。
-3. 任何向本仓库以外写入的步骤（客户端 MCP 配置、PATH、运行时目录），先把你将要做的展示给我，等我确认后再执行。
-4. 全部完成后运行验收清单（第 5 节），并把每项结果报告给我。有失败的项，先按故障排查表（第 7 节）修复再汇报。
+在当前客户端核对 11 个工具，离线格式化一条虚构引文。
+显式调用 pubmed-surfing Skill 查 PMID 40971077，核实题名并给出链接。
+分别报告安装激活、客户端加载和联网检索的证据。
+若需重启，告诉我该做的唯一操作，并给我可直接粘贴的续验提示词。
 ```
 
-推荐走正式发布流程：`pubmed-surfingctl release` 产出带校验和的归档，`install` 逐项核验（旁车校验和、路径穿越拒绝、平台匹配、载荷哈希），通过 MCP 冒烟测试后才切换活动运行时。细节见 INSTALL.md。
+安装完成后，试着问“请找 2025 年关于睡眠呼吸暂停的论文，告诉我总数并列出前 5 篇的 PMID”。在线查询会把检索式或标识符发给 NCBI。
 
-想手动安装的话直接按 `INSTALL.md` 操作。
+## 自己安装
 
-**日常**：没有要跑的，没有要查的。服务器就是一个 MCP 命令。
+1. 打开[最新稳定版](https://github.com/JC-SYSU/pubmed-surfing/releases/latest)，按[安装指南](INSTALL.zh-CN.md)选包并核验。Apple 芯片 Mac 和 Windows x64 有预编译包，其他支持的平台走源码安装。
+2. 预编译包用内置安装器激活，源码安装用已安装程序的绝对路径。只在当前客户端注册一次。把同版 Skill 连同参考文件放进该客户端的个人目录。
+3. [在客户端验收](INSTALL.zh-CN.md#验收)。若客户端仍在使用旧配置，重新打开该客户端并在新会话粘贴下方文字。
 
-## 快速验证已装上
-
-```bash
-claude mcp list    # pubmed-surfing 应显示（Claude Code）
-codex mcp list     # pubmed-surfing 应显示（Codex）
+```text
+请只续验当前客户端的 PubMed Surfing，不重装、不改配置。
+核对 11 个工具并离线格式化一条虚构引文。
+显式调用 pubmed-surfing Skill，查 PMID 40971077，给出题名、链接和工具证据。
+区分已安装、已加载与联网成功，列出无法验证的项。
 ```
 
-离线端到端验证（构建 → 发布 → 安装 → 校验）见 INSTALL.md「验收清单」。
+## 两个组件各做什么
 
-## License
+- **MCP 服务**提供 11 个工具，可独立使用。[工具示例](USAGE.md#tool-examples)涵盖检索、相似论文、摘要、标识符、引文、期刊和缓存。
+- **[Skill](skills/pubmed-surfing/SKILL.md)** 依赖同一客户端中的服务，指导 Agent 组合工具、核对覆盖范围并标明缺失数据。若只需要服务，可在提示词中指定“仅安装 MCP”。
 
-MIT。行为细节——请求上限、缓存、部分结果、平台覆盖——见 INSTALL.md。
+检索默认返回 10 条。做全量排名前，应先核对总量、唯一 PMID 和期刊字段。取超过 100 条需用户确认并同时设置 `retmax` 与 `confirm_full: true`，单次最多 10,000 条。即使没有 `truncated` 标记也可能只收到样本。
+
+[升级、补装与恢复](INSTALL.zh-CN.md#恢复) · [MIT 许可证](LICENSE)

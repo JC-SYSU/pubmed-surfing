@@ -1,159 +1,126 @@
-[English](INSTALL.md) | 中文版
+[English](INSTALL.md) · [返回首页](README.zh-CN.md)
 
-# 安装指南（面向执行安装的 agent）
+# 安装 PubMed Surfing
 
-本文是操作规范：按顺序执行，每一步都有「期望输出」与「失败处理」。全部通过后运行文末「验收清单」，并把结果一并报告。**不要跳过任何一步**——本系统的部件相互独立，漏装任何一个都会表现为"装了但静默不工作"（例如客户端注册到了一个根本没构建过的二进制上）。
+默认在当前客户端启用 **MCP 服务和 Skill**。只要 MCP 时可跳过 Skill 相关步骤。已装用户从预检开始，按缺少的部分继续。Agent 负责解析版本、路径和命令参数。安装器只管理服务运行目录，客户端注册和 Skill 复制需分别完成。
 
-仓库根目录记为 `$REPO`。以下命令均在 `$REPO` 下执行。平台：**macOS / Windows**（有预编译发布包）与 **Linux**（从源码构建，见第 1 节）。预编译发布包只覆盖 `darwin/arm64` 和 `windows/amd64`；其余平台一律从源码构建。
+## 预检与权限
 
-## 0. 前置检查
+1. 确认用户正在使用的客户端、配置范围和实际运行主机。终端可用 `uname -sm` 或 PowerShell 的 `[System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture`。检查转译、WSL、远程环境与客户端的进程架构。无法确定时先澄清。只有网页对话、没有本机执行权限时，说明需要能操作目标机器的 Agent。
+2. 检查当前客户端可见的用户、项目配置和已启用的 Skill，按名称（含 `pubmed-surfing`、`pubmed_surfing`）、命令及实际路径查重。检查 `PUBMED_SURFING_GO_HOME`、活动版本、启动入口、同名目录和软链接。只读取必要字段，不输出密钥。多个客户端共用目录时，说明影响并征得许可。不要因检测到其他客户端就更改它们。
+3. 列出拟下载的文件、目标路径、需改的条目及恢复步骤。写入前取得必要许可，记录旧入口、版本、参数和 Skill 来源，安全备份涉及的文件。只使用用户权限。遇到信任提示由用户决定。禁止绕过系统保护、改变全局 PATH 或自动安装无关插件。
 
-| # | 检查项 | 命令 | 期望输出 | 失败处理 |
-| ---- | ---- | ---- | ---- | ---- |
-| 0.1 | Go ≥ 1.25 | `go version` | go1.25.x 或更高 | 安装对应版本后重来 |
-| 0.2 | git | `git --version` | 有版本号输出 | 安装 git |
-| 0.3 | MCP 客户端 | `command -v codex; command -v claude; command -v opencode` | 至少检测到一个 | 先装任意一个受支持的客户端 |
+## 选择并核验同一版本
 
-### 0.5 先探测客户端，确定安装形态
+从 [JC-SYSU/pubmed-surfing 最新稳定版](https://github.com/JC-SYSU/pubmed-surfing/releases/latest) 或 [GitHub API](https://api.github.com/repos/JC-SYSU/pubmed-surfing/releases/latest) 读取一次 `tag_name` 和 `assets`。固定标签和它指向的提交。下表 V 为去掉前缀 v 的版本号，按资产列表精确选取。每个包都要下载同名的 `.sha256` 文件，放在全新临时目录中。
 
-| 形态 | 机器上检测到 | 注册到哪 | 执行哪些节 |
-| ---- | ---- | ---- | ---- |
-| **A** | 只有 Codex | `~/.codex/config.toml` | 第 1 节 + 4A（走发布流程再加 2、3） |
-| **B** | 只有 Claude Code | `claude mcp add` | 第 1 节 + 4B（走发布流程再加 2、3） |
-| **C** | 只有 OpenCode | OpenCode 的 MCP 配置 | 第 1 节 + 4C（走发布流程再加 2、3） |
-| **D** | 检测到多个 | 每个检测到的客户端 | 第 1 节 + 对应的每个 4X 节 |
+| 目标 | 文件 |
+|---|---|
+| macOS Apple silicon | `pubmed-surfing-go-V-darwin-arm64.tar.gz` |
+| Windows x64 | `pubmed-surfing-go-V-windows-amd64.zip` |
+| Skill | `pubmed-surfing-skill-V.zip` |
 
-## 1. 构建并验证源码（所有平台）
+- 两个预编译目标无需 Go 或克隆仓库。其他平台见[源码安装](#源码安装)。仅补 Skill 时先核实当前服务兼容，选择同版包。旧版本没有 Skill 时先说明升级影响。
+- 只从上述官方 Release 的 HTTPS 资产链接下载。执行或解压前计算每个包的 SHA-256，对照对应的校验文件及 API 提供的 digest（如有）。macOS 可在专用下载目录运行 `shasum -a 256 -c ./*.sha256`。Windows 用 `Get-FileHash -Algorithm SHA256` 对照校验文件首列。校验和不能单独证明来源。缺件、来源不明或不符时停止，保留现有安装。
+- 先检查归档条目，拒绝越界路径、链接或意外文件。在临时目录分别解到 `ctl/` 与 `skill/`。服务包根目录应只有 `RELEASE.json`、`pubmed-surfing` 和 `pubmed-surfingctl`（Windows 两个程序均有 `.exe`）。执行前核对 `version`、`release_id`、`goos`、`goarch`、`git_dirty: false`、与标签提交匹配的 `git_commit` 前缀和两个文件的 `payload_sha256`。核对官方构建记录。对照同标签源码检查 Skill 的 Markdown 内容，尤其是外部操作要求。
 
-```bash
-go test ./...
-go test -race ./...
-go vet ./...
-go build -o pubmed-surfing ./cmd/pubmed-surfing
+## 激活预编译服务
+
+先确认实际目标目录。默认 macOS 用 `~/.local/share/pubmed-surfing-go`，Windows 用 `%LOCALAPPDATA%\pubmed-surfing-go`。环境变量 `PUBMED_SURFING_GO_HOME` 优先。若设置了自定义目录，保证客户端也使用相同目录，尤其是 Windows 的启动器。
+
+- **同版已激活**且来源和文件核验一致时只运行 `verify`。**同版未激活**时先核对已有文件，再执行包内控制器的 `activate <release-id>` 和 `verify`。同名不同构建或来源未知时停止。重复 `install` 会报已存在。
+- **首次安装或升级到新版本**时，在临时目录中保留唯一的已验证服务包及其校验文件。按平台只执行下面一组。示例中的 `entry` 是后续注册用的绝对路径。
+
+macOS
+
+```sh
+set -e
+select_pubmed_archive() {
+  test "$#" -eq 1 && test -f "$1" || return 1
+  archive="$1"
+}
+select_pubmed_archive "$PWD"/pubmed-surfing-go-*-darwin-arm64.tar.gz
+./ctl/pubmed-surfingctl install "$archive"
+./ctl/pubmed-surfingctl verify
+entry="${PUBMED_SURFING_GO_HOME:-$HOME/.local/share/pubmed-surfing-go}/current/pubmed-surfing"
 ```
 
-期望输出：全部测试通过、`vet` 无告警、仓库根下出现 `pubmed-surfing`。
-失败处理：Go 版本太旧 → 安装 1.25+ 后重开终端；模块下载失败 → 检查网络或代理，修好再跑。
+Windows PowerShell
 
-阻塞式开发服务器用 `go run ./cmd/pubmed-surfing` 启动。本节也是 Linux 的安装路径：构建产物就是服务器本体。
-
-## 2. 发布归档（可选但推荐；macOS / Windows）
-
-预编译归档也会发布到 GitHub Releases，由 CI 从发布 tag 构建。下载本平台的归档后直接跳到第 3 节。下面的命令是在 macOS 或 Windows 上自己构建同样的归档：
-
-```bash
-go run ./cmd/pubmed-surfingctl release
+```powershell
+$ErrorActionPreference = 'Stop'
+$packages = @(Get-ChildItem -File -Filter 'pubmed-surfing-go-*-windows-amd64.zip')
+if ($packages.Count -ne 1) { throw 'Expected one Windows archive' }
+$archive = $packages[0].FullName
+& .\ctl\pubmed-surfingctl.exe install $archive
+if ($LASTEXITCODE -ne 0) { throw 'install failed' }
+& .\ctl\pubmed-surfingctl.exe verify
+if ($LASTEXITCODE -ne 0) { throw 'verify failed' }
+$runtime = if ($env:PUBMED_SURFING_GO_HOME) { $env:PUBMED_SURFING_GO_HOME } else { Join-Path $env:LOCALAPPDATA 'pubmed-surfing-go' }
+$entry = Join-Path $runtime 'pubmed-surfingctl.exe'
 ```
 
-它做的事：
+安装和验证命令都应退出 0，成功时可以没有输出。安装器验证文件并在独立进程测试 MCP 后切换版本。对照已验证清单复核 `current` 软链接或 `current.json` 指向的 `releases/<release-id>/RELEASE.json`。Windows 另核对根目录启动器和本次控制器一致。任一步失败都要检查实际活动指针，再按[恢复](#恢复)处理。
 
-- 用 `-trimpath` 和 `-ldflags=-s -w` 构建两个二进制，连同 `RELEASE.json` 清单打包成 `artifacts/pubmed-surfing-go-<版本>-<os>-<arch>.tar.gz`（macOS）/ `.zip`（Windows），并在每个归档旁写出 `.sha256` 校验文件。
-- 拒绝在 dirty worktree 上发布；`--allow-dirty` 会把 git 提交号和 `-dirty-` 后缀标进发布 id（开发产物）。
-- 归档已存在时报错。
+## 源码安装
 
-期望输出：`artifacts/` 下出现两个归档加两个 `.sha256`。
-失败处理：worktree 不干净 → 先提交，或加 `--allow-dirty`；归档已存在 → 删掉旧的，或把 `internal/pubmed/types.go` 里的 `const Version` 升个版。
+Linux、Intel Mac 或其他无对应包的平台，先确认原生 Go 工具链支持该系统和架构。取得许可后，由 Agent 用 Git 将官方仓库的固定标签检出到新临时目录，核对 HEAD、干净工作树与 `go.mod`，检查代码。使用 Go 1.25 或更高版本，在该标签的模块根目录运行 `go test ./...` 和 `go build -trimpath -o pubmed-surfing ./cmd/pubmed-surfing`（Windows 输出名加 `.exe`）。缺依赖时说明需要安装什么，未经许可不安装。
 
-## 3. 安装到用户级运行时目录
+将程序复制到独立的用户级版本目录，例如 `~/.local/share/pubmed-surfing-source/V/`，记录提交和文件摘要。令 `entry` 指向该程序，直接注册，不加参数。更新时保留旧目录，只改已确认的客户端路径。源码程序没有预编译包的激活指针、`verify` 或自动回滚，用下方客户端验收。
 
-```bash
-go run ./cmd/pubmed-surfingctl install artifacts/pubmed-surfing-go-<版本>-<os>-<arch>.tar.gz
-go run ./cmd/pubmed-surfingctl verify
+## 只配置当前客户端
+
+优先复用有效注册。失效时仅修复确认属于本工具的那一项，保留原名称、其他字段、注释与作用域。冲突或受管策略阻止时停止。用客户端命令或能保留格式的 TOML、JSONC 编辑器，核对差异。**仅当没有注册时，从以下示例选一行**。可执行路径和参数要分开传递。
+
+macOS 和 Linux
+
+```sh
+codex mcp add pubmed-surfing -- "$entry"
+claude mcp add --scope user --transport stdio pubmed-surfing -- "$entry"
 ```
 
-`install` 在激活前依次执行这一串校验：
+Windows 预编译包
 
-1. 旁车校验：归档 SHA-256 必须与 `.sha256` 文件一致。
-2. 解压安全检查：拒绝路径穿越、符号链接、以及任何不在清单里的文件。
-3. 平台匹配：清单里的 `goos`/`goarch` 必须等于本机。
-4. 载荷校验：每个文件的 SHA-256 必须与 `RELEASE.json` 一致。
-5. MCP 冒烟测试：新二进制必须完成 MCP initialize、恰好列出 11 个工具、并成功调用 `pubmed_clear_cache`。
-6. 全部通过后：把验证过的目录挪到 `<home>/releases/<id>` 并激活为 `current`。
+```powershell
+codex mcp add pubmed-surfing -- "$entry" run-current
+claude mcp add --scope user --transport stdio pubmed-surfing -- "$entry" run-current
+```
 
-- `<home>`：macOS 为 `~/.local/share/pubmed-surfing-go`，Windows 为 `%LOCALAPPDATA%\pubmed-surfing-go`；可用 `PUBMED_SURFING_GO_HOME` 覆盖。
-- macOS 用原子的 `current` 符号链接；Windows 用 `current.json`（临时文件改名切换），运行时根目录还有一个 `pubmed-surfingctl.exe` 供 `run-current` 使用。
-- 已安装的 release 从不覆盖或删除；`activate <release-id>` 可回滚到已装的任意版本。
+| 客户端 | 注册检查 | 个人 Skill 父目录和加载方式 |
+|---|---|---|
+| [Codex](https://developers.openai.com/codex/mcp/) | `codex mcp get pubmed-surfing`，核对有效用户配置中的 command 和 args | [个人目录](https://developers.openai.com/codex/skills/) `~/.agents/skills/` 或支持的 `$CODEX_HOME/skills/`（通常 `~/.codex/skills/`），选 `$pubmed-surfing` |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | `claude mcp get pubmed-surfing`，新注册应为 user 范围 | [个人目录](https://code.claude.com/docs/en/skills) `~/.claude/skills/`，选 `/pubmed-surfing` |
+| [OpenCode](https://opencode.ai/docs/mcp-servers/) | 合并到有效的用户 `opencode.json` 或 `opencode.jsonc`，用 `opencode mcp list` 检查 | [个人目录](https://opencode.ai/docs/skills/) `~/.config/opencode/skills/`，用 `opencode debug skill` 核对路径，再要求加载 `pubmed-surfing` |
 
-期望输出：`current` 指向新 release id；`verify` 输出 OK。
-失败处理：校验和不符 → 归档损坏或被改过，重跑 release；平台不匹配 → 选错了别的机器用的归档（Linux 见第 1 节）。
+OpenCode 默认配置目录是 `~/.config/opencode/`。仅合并以下条目，把示例路径替换为实际 `entry`。Windows 预编译包将 `run-current` 作为数组第二项。按 JSON 规则转义反斜杠。其他客户端无 CLI 时按官方文档配置同一条 stdio 命令，无法确认支持就报告缺口。
 
-客户端要启动的入口路径，记为 `{{ENTRY}}` 供第 4 节使用：
+```json
+{"mcp":{"pubmed-surfing":{"type":"local","command":["/absolute/path/to/pubmed-surfing"],"enabled":true}}}
+```
+
+**安装 Skill** 时按客户端实际配置目录操作。复用已有别名时，按实际注册名检查。先检查是否已从共享路径加载，OpenCode 也能发现 Claude Code 和 `.agents` 目录。只保留一个有效来源，别覆盖他人修改。把 `skill/skills/pubmed-surfing/` 整个文件夹复制到所选父目录，得到 `pubmed-surfing/SKILL.md` 和 `references/` 下的 `search.md`、`journals.md`、`records.md`。相同则跳过。更新前比对差异，备份后整体替换确认可更新的副本。安装服务不会自动复制或更新 Skill。
+
+## 验收
+
+给每次检查设置超时，例如 30 秒。报告以下各项的证据、失败或待验证原因。
+
+1. **已安装并激活**。记录标签、提交、平台、核验结果、实际启动路径和 Skill 文件。安装器的进程内测试不能证明当前客户端已加载。
+2. **客户端已加载**。在目标会话核对该服务的 11 个[工具名](USAGE.md#tool-examples)，允许客户端前缀。只读调用 `pubmed_format_citations`，传入下方原生数组。应返回 `count: 1`、含 Offline example 的引文和空 `errors`。检查 Skill 的实际路径，再显式选中并要求它说明“命中 250 条只收到 10 条能否排全量名次”。应看到加载记录或正文读取证据，答复应指出样本不足、扩大检索须确认。仅凭答对或文件存在无法证明加载。
+3. **联网协作**。显式选中 Skill 后说“请用 PubMed Surfing 查 PMID 40971077，核实题名并给出 PubMed 链接”。检查实际调用，如 `pubmed_search` 的 `query` 为 `40971077[uid]`、`retmax` 为 1，应返回相同 PMID、非空题名及[记录链接](https://pubmed.ncbi.nlm.nih.gov/40971077/)。另开会话不点名 Skill 重试，可单独检查自动触发。网络受限、限流、超时、`error`、`partial` 或无匹配时保留离线结论，别宣称在线成功。自动触发取决于模型。
+
+```json
+{"papers":[{"title":"Offline example","authors":"Example A","journal":"Test Journal","year":"2025"}],"style":"apa"}
+```
+
+若当前会话无法刷新，请用户重新打开目标客户端，在新会话粘贴这一段。此前将加载和联网标为待验。
 
 ```text
-macOS:    <home>/current/pubmed-surfing
-Windows:  <home>\pubmed-surfingctl.exe run-current
+请只续验当前客户端的 PubMed Surfing，不重装、不改配置。
+核对 11 个工具并离线格式化一条虚构引文。
+显式调用 pubmed-surfing Skill，查 PMID 40971077，给出题名、链接和工具证据。
+区分已安装、已加载与联网成功，列出无法验证的项。
 ```
 
-## 4. 注册 MCP 客户端
+## 恢复
 
-只注册 0.5 节检测到的客户端。服务器通过 stdio 讲 MCP 协议：协议输出在 stdout，诊断在 stderr。不需要 API key，不需要 URL。
-
-### 4A Codex —— `~/.codex/config.toml`
-
-追加（若已有 `[mcp_servers.pubmed_surfing]` 段则跳过）：
-
-```toml
-[mcp_servers.pubmed_surfing]
-command = "{{ENTRY}}"
-```
-
-Windows 上 `{{ENTRY}}` 是两个 argv 项（`<home>\pubmed-surfingctl.exe run-current`），要拆开写：`command` 填 exe 路径，`args = ["run-current"]`。大批量结果导致工具超时的话，加一行 `tool_timeout_sec = 60.0`。用 `codex mcp list` 验证——服务器应显示 connected。
-
-### 4B Claude Code
-
-```bash
-claude mcp add --transport stdio pubmed-surfing -- {{ENTRY}}
-```
-
-用 `claude mcp list` 验证。以后移除用 `claude mcp remove pubmed-surfing`。
-
-### 4C OpenCode
-
-OpenCode 的 MCP 配置格式在历次版本里变过；按当前 OpenCode 官方文档注册一个名为 `pubmed-surfing`、command 为 `{{ENTRY}}` 的 stdio 服务器。用 `opencode mcp`（新版本为 `opencode mcp list`）验证。
-
-## 5. 验收清单（所有项必须通过）
-
-| # | 验证项 | 命令 | 通过标准 |
-| ---- | ---- | ---- | ---- |
-| 1 | 源码可构建 | `go test ./... && go vet ./...` | 全部通过 |
-| 2 | 发布流程（macOS/Windows） | `ls artifacts/` | 归档 + `.sha256` 存在 |
-| 3 | 运行时已安装 | `go run ./cmd/pubmed-surfingctl verify` | OK；`current` 可解析 |
-| 4 | 客户端能看到服务器 | `codex mcp list` / `claude mcp list` / OpenCode 等价命令 | `pubmed-surfing` 在列、connected |
-| 5 | 工具列表 | 让客户端列出工具 | 恰好 11 个 PubMed Surfing 工具 |
-| 6 | 真实检索（可选，需网络） | 一次 `pubmed_search` 调用，`retmax <= 10` | 返回带计数的文本结果 |
-
-## 6. 升级 / 卸载
-
-**升级**：构建新版本、`install`、`verify`——旧 release 留在 `<home>/releases/`；`activate <旧版本-id>` 可回滚。
-
-**卸载**：
-
-1. 删除第 4 节的客户端注册（`~/.codex/config.toml` 里的 `pubmed_surfing` 段、`claude mcp remove pubmed-surfing`、或 OpenCode 的对应条目）。
-2. `rm -rf <home>`。
-3. Linux（或任何源码构建的安装）删掉第 1 节构建的二进制。
-
-不碰其他任何文件；项目和数据都不在这个运行时里。
-
-## 7. 故障排查
-
-| 症状 | 原因与处理 |
-| ---- | ---- |
-| `go` 命令报版本错误 | PATH 里的 Go 低于 1.25；装 1.25+ 并重开终端 |
-| `release` 拒绝执行 | worktree 不干净——先提交，或加 `--allow-dirty`（开发产物） |
-| `release: artifact already exists` | 发布 id 撞车——删掉 `artifacts/` 里的旧条目，或升 `const Version` |
-| `install: artifact checksum mismatch` | 归档或旁车文件损坏/被改——重跑 release |
-| `install: platform mismatch` | 归档不是本机的系统/架构；发布只覆盖 darwin/arm64 与 windows/amd64（Linux：源码构建） |
-| `verify` 解析不到 `current` | 还没激活过——跑 `install`（会自动激活）或 `activate <release-id>` |
-| 客户端能看到服务器但工具调用超时 | NCBI 不可达或限流——esummary 超时时检索会返回仅 PMID 的部分结果；稍后重试，或调大 `tool_timeout_sec` |
-| 客户端显示服务器启动失败 | `{{ENTRY}}` 过期——激活的 release 变了；把客户端重新指向当前 `<home>/current/...` 路径 |
-| 检索返回的结果比预期少 | 先查错误、命中总数和实际记录数。超过 100 条须经用户确认，再同时传入目标 `retmax` 和 `confirm_full: true`，最多 10,000 条。 |
-
-## 可选安装 Skill
-
-仅在用户选择安装时操作。先确认 MCP 工具可用。使用同版本的源码，或从 [Releases](https://github.com/JC-SYSU/pubmed-surfing/releases) 下载 Skill ZIP 与对应的 SHA-256 文件，核验后解压。将整个 `skills/pubmed-surfing` 文件夹（含 `references/`）复制到目标客户端的个人目录。
-
-- Codex 可用 `~/.codex/skills/`。
-- Claude Code 使用 `~/.claude/skills/`。
-- OpenCode 使用 `~/.config/opencode/skills/`，也可发现 Claude Code 个人目录里的副本。
-
-先检查已有副本，避免覆盖或重复安装。新开会话选中 Skill，提问“命中 250 条，只拿到 10 条，能否做全量期刊排名？”应明确样本局限，并在扩展检索前征得确认。[复制命令和离线验证](USAGE.md#optional-skill)也适用于解压后的目录。升级 MCP 不会自动更新 Skill。
+升级时从预检重走，只处理缺失或过期的组件。配置失败时按备份撤回本次改动，保留其他服务器和新出现的用户编辑。原来有预编译版本时，用可信控制器执行 `activate <原版本目录名>` 后 `verify`，并复核启动器。Windows 的 `activate` 只切换指针，启动器如需复原须另用备份。源码安装恢复旧命令。恢复原 Skill 副本并重新验收。首次安装没有旧版时只撤销新增注册和 Skill，保留运行目录待确认。若共享、被占用或状态不明，先停止并报告，勿清空配置或目录。
